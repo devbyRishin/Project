@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en"> 
+ <head> 
+  <meta charset="UTF-8"> 
+  <meta name="viewport" content="width=device-width,initial-scale=1"> 
+  <title>Our Voice, Our Rights | MGNREGA Dashboard</title> 
+  <style>
+body{
+  font-family:"Segoe UI",Arial,sans-serif;
+  background:linear-gradient(135deg,#e3f2fd,#e8f5e9);
+  margin:0;text-align:center;color:#222;
+}
+header{
+  background:#1565c0;color:#fff;padding:1.2em 0;
+  box-shadow:0 2px 6px rgba(0,0,0,.2);
+}
+h1{margin:.2em 0}
+.section{
+  background:#fff;margin:1.2em auto;padding:1em;border-radius:10px;
+  box-shadow:0 0 8px rgba(0,0,0,.1);width:90%;max-width:600px;
+}
+input,select{
+  width:75%;padding:.6em;border:1px solid #ccc;border-radius:5px;font-size:1em;
+  margin:.3em 0;
+}
+button{
+  padding:.7em 1.2em;border:none;border-radius:6px;background:#1565c0;color:#fff;
+  font-weight:600;cursor:pointer;margin:.3em;transition:.2s;
+}
+button:hover{background:#0d47a1;transform:scale(1.05);}
+.card{
+  background:#fff;margin:1em auto;padding:1em;border-radius:10px;
+  box-shadow:0 3px 10px rgba(0,0,0,.1);
+  width:90%;max-width:550px;animation:fadeIn .4s ease-in-out;
+}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+footer{
+  background:#1565c0;color:#fff;padding:.8em 0;font-size:.9em;
+}
+a{color:#bbdefb;text-decoration:none}
+#status{font-size:.9em;margin-top:.5em}
+table{
+  border-collapse:collapse;width:100%;margin-top:1em
+}
+th,td{
+  padding:.6em;border:1px solid #ccc;text-align:center
+}
+th{background:#bbdefb}
+form{
+  background:#fafafa;padding:1em;border-radius:10px;
+  box-shadow:0 0 10px rgba(0,0,0,.1);
+  max-width:400px;margin:1em auto;
+}
+</style> 
+ </head> 
+ <body> 
+  <header> 
+   <h1>🇮🇳 Our Voice, Our Rights</h1> 
+   <p>District-wise MGNREGA Dashboard (Live from data.gov.in)</p> 
+  </header> 
+  <section class="section"> 
+   <input id="districtInput" placeholder="Enter District Name (e.g. Niwari, Bhopal, Surat)"> <button onclick="searchDistrict()">🔍 Search</button> <button onclick="detectDistrict()">📍 Use My Location</button> <button onclick="toggleForm()">📝 Register for MGNREGA</button> 
+   <p id="status"></p> 
+  </section> 
+  <div id="output" class="card"> 
+   <p>Enter a district name above to view live MGNREGA data.</p> 
+  </div> <!-- Registration Form --> 
+  <div id="regForm" style="display:none"> 
+   <form onsubmit="submitForm(event)"> 
+    <h3>MGNREGA Registration Form</h3> 
+    <input type="text" id="name" placeholder="Full Name" required>
+    <br> 
+    <input type="text" id="dist" placeholder="District" required>
+    <br> 
+    <input type="number" id="age" placeholder="Age" required>
+    <br> 
+    <input type="tel" id="mobile" placeholder="Mobile Number" required>
+    <br> <select id="gender" required> <option value="">Select Gender</option> <option>Male</option><option>Female</option><option>Other</option> </select>
+    <br> <button type="submit">Submit Registration</button> 
+   </form> 
+  </div> 
+  <footer> 
+   <p>Developed by <b>Rishinkumar S. Yadav</b> | Data source: <a href="https://data.gov.in">data.gov.in</a></p> 
+  </footer> 
+  <script>
+const API_KEY="579b464db66ec23bdd0000011fec03d7002848177dfaad5ed3776ab0";
+const RESOURCE_ID="ee03643a-ee4c-48c2-ac30-9f2ff26ab722";
+const API_URL=`https://api.data.gov.in/resource/${RESOURCE_ID}?api-key=${API_KEY}&format=json&limit=2000`;
+
+const output=document.getElementById("output");
+const statusMsg=document.getElementById("status");
+
+// -------- Load District Data ----------
+async function searchDistrict(){
+  const q=document.getElementById("districtInput").value.trim().toLowerCase();
+  if(!q){statusMsg.textContent="Please enter a district name.";return;}
+  statusMsg.textContent="Fetching live data...";
+  try{
+    const res=await fetch(API_URL);
+    const j=await res.json();
+    if(!j.records||!j.records.length){statusMsg.textContent="⚠️ No data found.";return;}
+    const rec=j.records.find(r=>(r.district_name||"").toLowerCase().includes(q));
+    if(!rec){
+      output.innerHTML=`<p>⚠️ District <b>${q}</b> not found. Try another.</p>`;
+      statusMsg.textContent="No match found.";return;
+    }
+    statusMsg.textContent="✅ Live data loaded successfully!";
+    let html=`<h2>${rec.district_name} (${rec.state_name})</h2>
+    <p><b>📅 Financial Year:</b> ${rec.fin_year}</p>
+    <table>
+      <tr><th>Indicator</th><th>Value</th></tr>
+      <tr><td>Total Households Worked</td><td>${rec.Total_Households_Worked}</td></tr>
+      <tr><td>Total Individuals Worked</td><td>${rec.Total_Individuals_Worked}</td></tr>
+      <tr><td>Average Wage Rate (₹/Day)</td><td>${rec.Average_Wage_rate_per_day_per_person}</td></tr>
+      <tr><td>Average Days of Employment</td><td>${rec.Average_days_of_employment_provided_per_Household}</td></tr>
+      <tr><td>Total Works Taken Up</td><td>${rec.Total_No_of_Works_Takenup}</td></tr>
+      <tr><td>Completed Works</td><td>${rec.Number_of_Completed_Works}</td></tr>
+      <tr><td>Ongoing Works</td><td>${rec.Number_of_Ongoing_Works}</td></tr>
+      <tr><td>Total Expenditure (₹ Lakhs)</td><td>${rec.Total_Exp}</td></tr>
+      <tr><td>Wages (₹ Lakhs)</td><td>${rec.Wages}</td></tr>
+      <tr><td>Women Persondays</td><td>${rec.Women_Persondays}</td></tr>
+      <tr><td>ST Persondays</td><td>${rec.ST_persondays}</td></tr>
+      <tr><td>SC Persondays</td><td>${rec.SC_persondays}</td></tr>
+      <tr><td>Payments within 15 Days (%)</td><td>${rec.percentage_payments_gererated_within_15_days}</td></tr>
+    </table>`;
+    output.innerHTML=html;
+  }catch(e){
+    console.error(e);
+    statusMsg.textContent="⚠️ Error loading data. Please check your internet.";
+  }
+}
+
+// -------- GPS District Detection ----------
+async function detectDistrict(){
+  if(!navigator.geolocation){
+    statusMsg.textContent="GPS not supported on this device.";return;
+  }
+  statusMsg.textContent="Detecting location...";
+  navigator.geolocation.getCurrentPosition(async(pos)=>{
+    const lat=pos.coords.latitude, lon=pos.coords.longitude;
+    const rev=await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json`);
+    const j=await rev.json();
+    const d=j.address.district||j.address.state_district||j.address.county||"";
+    if(!d){statusMsg.textContent="Couldn’t determine district.";return;}
+    document.getElementById("districtInput").value=d;
+    searchDistrict();
+  },()=>statusMsg.textContent="Permission denied or GPS error.");
+}
+
+// -------- Registration Form ----------
+function toggleForm(){
+  const f=document.getElementById("regForm");
+  f.style.display=f.style.display==="none"?"block":"none";
+}
+function submitForm(e){
+  e.preventDefault();
+  alert("✅ Registration submitted successfully (demo).");
+  e.target.reset();
+  document.getElementById("regForm").style.display="none";
+}
+</script> 
+ </body>
+</html>
